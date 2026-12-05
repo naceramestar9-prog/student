@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استبيان مشاركة الطلبة الذكي | Sondage de Participation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo (Arabic) & Inter (French/Latin) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for Live Frequency Visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --font-ar: 'Cairo', sans-serif;
+            --font-fr: 'Inter', sans-serif;
+        }
+        html[lang="ar"] body { font-family: var(--font-ar); }
+        html[lang="fr"] body { font-family: var(--font-fr); }
+
+        body {
+            background-color: #060913;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(99, 102, 241, 0.38);
+            box-shadow: 0 24px 50px -12px rgba(79, 70, 229, 0.22);
+        }
+
+        /* Custom Radio Cards */
+        .option-pill input:checked + div {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.28), rgba(6, 182, 212, 0.22));
+            border-color: #38bdf8;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.22);
+        }
+
+        /* Scroll Reveal Animation */
+        .reveal-item {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal-item.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #060913; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    </style>
+</head>
+<body class="min-h-screen relative selection:bg-indigo-500 selection:text-white">
+
+    <!-- Algorithmic Interactive Particle Canvas Background -->
+    <canvas id="algoCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Floating Ambient Gradient Orbs -->
+    <div id="ambientOrb1" class="fixed -top-32 -start-32 w-96 h-96 rounded-full bg-indigo-600/20 blur-3xl pointer-events-none z-0 transition-all duration-1000"></div>
+    <div id="ambientOrb2" class="fixed bottom-0 -end-32 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none z-0 transition-all duration-1000"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 glass-card border-b border-white/10 rounded-none">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand & Algorithmic Status -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+                    <i data-lucide="activity" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 id="navTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-white">
+                        مرصد التفاعل الصفي الذكي
+                    </h1>
+                    <p id="navSubtitle" class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="cloudStatusText">جاري الاتصال بقاعدة البيانات...</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Quick Actions & Language Switcher -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" onclick="scrollToSection('surveySection')" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition">
+                    <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+                    <span data-i18n="navSurvey">الاستبيان</span>
+                </button>
+                <button type="button" onclick="scrollToSection('resultsSection')" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition">
+                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+                    <span data-i18n="navResults">النتائج والتكرار</span>
+                </button>
+
+                <!-- Bilingual Toggle Button -->
+                <button id="langToggleBtn" type="button" onclick="toggleLanguage()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/30 text-indigo-200 text-xs sm:text-sm font-bold transition shadow-sm">
+                    <i data-lucide="languages" class="w-4 h-4 text-cyan-300"></i>
+                    <span id="langToggleLabel">Français (FR)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Setup Instruction Banner (Shown automatically when placeholder config is detected) -->
+        <div id="setupBanner" class="hidden glass-card rounded-2xl p-4 sm:p-5 border border-amber-500/40 bg-amber-500/10">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="database" class="w-5 h-5"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 data-i18n="setupTitle" class="text-sm sm:text-base font-bold text-amber-200">
+                            وضع المعاينة المحلية نشط — اربط قاعدة البيانات السحابية لمزامنة مشاركات الطلبة
+                        </h3>
+                        <p data-i18n="setupDesc" class="text-xs text-slate-300 leading-relaxed">
+                            حالياً تُحفظ الإجابات في متصفحك فقط. لإظهار نتائج جميع الطلبة من أي هاتف أو حاسوب فوراً، الصق بيانات مشروعك داخل كائن <code class="px-1.5 py-0.5 rounded bg-slate-900 text-cyan-300 font-mono">CLOUD_DB_CONFIG</code> في كود الصفحة.
+                        </p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleSetupModal(true)" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shrink-0 transition shadow-md">
+                    <span data-i18n="setupBtn">طريقة الإعداد السريع</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Setup Guide Modal -->
+        <div id="setupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+            <div class="glass-card rounded-3xl max-w-lg w-full p-6 border border-indigo-500/40 space-y-4">
+                <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                    <h3 data-i18n="modalSetupTitle" class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="settings" class="w-5 h-5 text-indigo-400"></i>
+                        <span>خطوات تفعيل المزامنة الحية للطلبة</span>
+                    </h3>
+                    <button type="button" onclick="toggleSetupModal(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <ol id="setupStepsList" class="space-y-2.5 text-xs sm:text-sm text-slate-300 list-decimal list-inside leading-relaxed bg-slate-950/60 p-4 rounded-2xl border border-white/10">
+                    <li data-i18n="setupStep1">أنشئ مشروعاً جديداً في قاعدة البيانات السحابية وفعّل قاعدة البيانات في وضع الاختبار أو السماح بالقراءة والكتابة.</li>
+                    <li data-i18n="setupStep2">انسخ إعدادات تطبيق الويب (apiKey, projectId, appId...).</li>
+                    <li data-i18n="setupStep3">الصق إعدادات JSON أو القيم في الحقل أدناه أو داخل CLOUD_DB_CONFIG ثم اضغط حفظ وتفعيل.</li>
+                    <li data-i18n="setupStep4">ارفع الملف على استضافة مجانية مثل GitHub Pages أو Netlify وشارك الرابط مع الطلبة.</li>
+                </ol>
+                <div class="space-y-2 pt-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <label data-i18n="configInputLabel" for="cloudConfigInput" class="block text-xs font-bold text-cyan-300">
+                            إعدادات قاعدة البيانات الحية (JSON):
+                        </label>
+                        <button type="button" onclick="testCloudConnectionFromModal()" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 text-[11px] font-bold transition">
+                            <span data-i18n="testConnBtn">اختبار الاتصال</span>
+                        </button>
+                    </div>
+                    <textarea id="cloudConfigInput" rows="4" data-i18n-placeholder="configInputPlaceholder"
+                        placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-xs font-mono text-cyan-200 placeholder-slate-600 focus:outline-none focus:border-cyan-400"></textarea>
+                </div>
+
+                <!-- Student Link Copy Helper -->
+                <div class="p-3 rounded-2xl bg-slate-900/75 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <span data-i18n="shareLinkLabel" class="block text-[11px] font-bold text-slate-400">رابط مشاركة الاستبيان مع الطلبة:</span>
+                        <span id="currentPageShareUrl" class="block text-xs font-mono text-emerald-300 truncate"></span>
+                    </div>
+                    <button type="button" onclick="copyShareLink()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-200 text-xs font-bold shrink-0 transition">
+                        <span data-i18n="copyLinkBtn">نسخ الرابط</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="toggleSetupModal(false)" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">
+                        <span data-i18n="modalClose">إغلاق</span>
+                    </button>
+                    <button type="button" onclick="applyCloudConfigFromModal()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-md">
+                        <span data-i18n="saveConnectBtn">حفظ وتفعيل المزامنة الحية</span>
+                    </button>
+                </div>
+                <p id="setupStatusHint" class="text-xs text-slate-400 min-h-[1rem]"></p>
+            </div>
+        </div>
+
+        <!-- Admin Reset Confirmation Modal (Protects shared live results from accidental student reset) -->
+        <div id="adminResetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+            <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-rose-500/40 space-y-4">
+                <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                    <h3 data-i18n="resetModalTitle" class="text-base font-bold text-rose-300 flex items-center gap-2">
+                        <i data-lucide="shield-alert" class="w-5 h-5 text-rose-400"></i>
+                        <span>تصفير النتائج (خاص بالأستاذ / المشرف)</span>
+                    </h3>
+                    <button type="button" onclick="closeResetModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p data-i18n="resetModalDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    لحماية نتائج القسم المشتركة من الحذف غير المقصود من طرف الطلبة، يرجى إدخال رمز المشرف السري لتأكيد تصفير جميع النتائج.
+                </p>
+                <input type="password" id="adminPinInput" data-i18n-placeholder="resetPinPlaceholder" placeholder="أدخل رمز المشرف..."
+                    class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-rose-500">
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">
+                        <span data-i18n="cancelBtn">إلغاء</span>
+                    </button>
+                    <button type="button" onclick="confirmAdminReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+                        <span data-i18n="confirmResetBtn">تأكيد التصفير النهائي</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hero Section + Real-Time Algorithmic KPI Strip -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 reveal-item">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-3 max-w-2xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-bold">
+                        <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="heroBadge">استبيان تفاعلي مدعوم بالتحليل الخوارزمي الفوري</span>
+                    </div>
+                    <h2 data-i18n="heroTitle" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight">
+                        قياس وتحليل ديناميكية مشاركة الطلبة داخل القسم
+                    </h2>
+                    <p data-i18n="heroDesc" class="text-sm sm:text-base text-slate-300 leading-relaxed">
+                        شارك برأيك حول تجربتك في التفاعل الصفي. يقوم النظام الخوارزمي بحساب التكرارات، تحليل العوائق، وتحديث المؤشرات البصرية والحركية للصفحة في الوقت الفعلي.
+                    </p>
+                </div>
+
+                <!-- Live Algorithmic KPI Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 sm:gap-4 shrink-0">
+                    <!-- Total Responses -->
+                    <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col justify-between">
+                        <span data-i18n="kpiTotalLabel" class="text-xs text-slate-400 font-medium">إجمالي عدد النتائج</span>
+                        <div class="flex items-baseline gap-2 mt-2">
+                            <span id="kpiTotalCount" class="text-2xl sm:text-3xl font-extrabold text-white">0</span>
+                            <span class="text-xs text-cyan-400 font-semibold">N</span>
+                        </div>
+                    </div>
+
+                    <!-- Engagement Index -->
+                    <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col justify-between">
+                        <span data-i18n="kpiIndexLabel" class="text-xs text-slate-400 font-medium">مؤشر التفاعل الخوارزمي</span>
+                        <div class="flex items-baseline gap-2 mt-2">
+                            <span id="kpiEngagementIndex" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0%</span>
+                            <span id="kpiIndexTrend" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Dominant Persona -->
+                    <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col justify-between">
+                        <span data-i18n="kpiClusterLabel" class="text-xs text-slate-400 font-medium">النمط الغالب في القسم</span>
+                        <div class="mt-2">
+                            <span id="kpiDominantCluster" class="text-sm sm:text-base font-bold text-indigo-300">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Avg Self-Rating -->
+                    <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col justify-between">
+                        <span data-i18n="kpiRatingLabel" class="text-xs text-slate-400 font-medium">متوسط التقييم الذاتي</span>
+                        <div class="flex items-center gap-1.5 mt-2">
+                            <span id="kpiAvgRating" class="text-2xl font-extrabold text-amber-400">0.0</span>
+                            <span class="text-xs text-slate-400">/ 5</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Split Grid: Survey Form (Left/Start) & Live Frequency Results + Algorithmic Engine (Right/End) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- SURVEY FORM SECTION (5 Columns on Desktop) -->
+            <section id="surveySection" class="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-7 reveal-item">
+                <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        </span>
+                        <h3 data-i18n="formHeader" class="text-lg sm:text-xl font-bold text-white">نموذج الاستبيان</h3>
+                    </div>
+                    <span data-i18n="formRequiredNote" class="text-xs text-cyan-400 font-semibold">5 أسئلة سريعة</span>
+                </div>
+
+                <form id="participationForm" class="space-y-6">
+                    <!-- Student Optional Name & Level -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="studentName" data-i18n="labelName" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                                الاسم أو الرمز (اختياري)
+                            </label>
+                            <input type="text" id="studentName" data-i18n-placeholder="placeholderName" placeholder="مثال: سارة / طالب 14"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition">
+                        </div>
+                        <div>
+                            <label for="studentLevel" data-i18n="labelLevel" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                                المستوى الدراسي / الفوج
+                            </label>
+                            <select id="studentLevel" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white focus:outline-none focus:border-cyan-400 transition">
+                                <option value="L1" data-i18n="level1">السنة الأولى (فوج أ)</option>
+                                <option value="L2" data-i18n="level2">السنة الثانية (فوج ب)</option>
+                                <option value="L3" data-i18n="level3">السنة الثالثة (فوج ج)</option>
+                                <option value="M1" data-i18n="level4">ماستر / مستوى متقدم</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Questions Container -->
+                    <div id="questionsContainer" class="space-y-6"></div>
+
+                    <!-- Question 5: Interactive Star Rating -->
+                    <div class="p-4 rounded-2xl bg-slate-900/60 border border-white/10 space-y-2.5">
+                        <label data-i18n="q5Title" class="block text-sm font-bold text-slate-200">
+                            5. كيف تقيّم مستوى تفاعلك الشخصي في القسم؟
+                        </label>
+                        <div class="flex items-center justify-between pt-1">
+                            <div id="starRatingGroup" class="flex items-center gap-2"></div>
+                            <span id="ratingTextBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300">4 / 5</span>
+                        </div>
+                        <input type="hidden" id="q5Value" value="4">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button id="submitSurveyBtn" type="submit" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-500/30 transition transform active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span data-i18n="submitBtn">إرسال الإجابة وتحديث الخوارزمية</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- LIVE RESULTS & ALGORITHMIC ENGINE SECTION (7 Columns on Desktop) -->
+            <section id="resultsSection" class="lg:col-span-7 space-y-6">
+
+                <!-- Toolbar: Simulation, Reset & Export -->
+                <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 reveal-item">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center">
+                            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 data-i18n="resultsHeader" class="text-base sm:text-lg font-bold text-white">لوحة النتائج والتكرارات الحية</h3>
+                                <span id="newArrivalBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold animate-pulse"></span>
+                            </div>
+                            <p data-i18n="resultsSub" class="text-xs text-slate-400">تُحدّث النسب والتكرارات تلقائياً مع كل مشاركة</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="deviceAlertsBtn" type="button" onclick="toggleDeviceNotifications()" class="px-3 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i id="deviceAlertsIcon" data-lucide="bell-ring" class="w-3.5 h-3.5 text-cyan-300"></i>
+                            <span id="deviceAlertsLabel" data-i18n="btnEnableAlerts">تفعيل إشعارات الجهاز</span>
+                        </button>
+                        <button type="button" onclick="simulateRandomResponse()" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="btnSimulate">+ محاكاة طالب</span>
+                        </button>
+                        <button type="button" onclick="exportCSV()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="btnExport">تصدير CSV</span>
+                        </button>
+                        <button type="button" onclick="openResetModal()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="btnReset">تصفير النتائج</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Algorithmic Insight & Recommendation Engine Card -->
+                <div id="algoInsightCard" class="glass-card rounded-3xl p-6 border-indigo-500/30 bg-gradient-to-br from-indigo-950/60 via-slate-900/80 to-cyan-950/50 reveal-item">
+                    <div class="flex items-start justify-between gap-4 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center text-cyan-300">
+                                <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 data-i18n="algoCardTitle" class="text-sm sm:text-base font-extrabold text-white">مخرجات النظام الخوارزمي التكيفي</h4>
+                                <p data-i18n="algoCardSub" class="text-xs text-slate-400">تصنيف سلوك الطلبة وتوليد التوصيات البيداغوجية</p>
+                            </div>
+                        </div>
+                        <span id="algoStateTag" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-white/10">
+                            0.00 Hz
+                        </span>
+                    </div>
+
+                    <!-- Dynamic Algorithmic Recommendation Text -->
+                    <p id="algoRecommendationText" class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-950/50 p-4 rounded-2xl border border-white/5 mb-4"></p>
+
+                    <!-- Behavioral Clusters Distribution Bar -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs font-semibold">
+                            <span data-i18n="clusterBarLabel" class="text-slate-400">توزيع فئات الطلبة (Clustering):</span>
+                            <div class="flex items-center gap-3">
+                                <span id="clusterLeaderText" class="text-emerald-400"></span>
+                                <span id="clusterObserverText" class="text-cyan-400"></span>
+                                <span id="clusterHesitantText" class="text-amber-400"></span>
+                            </div>
+                        </div>
+                        <div class="w-full h-3 rounded-full bg-slate-900 overflow-hidden flex p-0.5 border border-white/10">
+                            <div id="barClusterLeaders" class="h-full bg-emerald-500 transition-all duration-700 rounded-s-full" style="width: 0%"></div>
+                            <div id="barClusterObservers" class="h-full bg-cyan-500 transition-all duration-700" style="width: 0%"></div>
+                            <div id="barClusterHesitant" class="h-full bg-amber-500 transition-all duration-700 rounded-e-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Grid: Frequency & Barriers -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 reveal-item">
+                    <!-- Chart 1: Participation Frequency -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <h4 data-i18n="chart1Title" class="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                            <span>تكرار المشاركة في القسم (Q1)</span>
+                        </h4>
+                        <div class="relative h-56 w-full">
+                            <canvas id="frequencyChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: Barriers Distribution -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <h4 data-i18n="chart2Title" class="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                            <span>توزيع عوائق المشاركة (Q3)</span>
+                        </h4>
+                        <div class="relative h-56 w-full">
+                            <canvas id="barriersChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Frequency Breakdown Cards for All Questions -->
+                <div id="detailedFrequencyContainer" class="space-y-4 reveal-item"></div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Custom Toast Notification (No alert() used) -->
+    <div id="toastBox" class="fixed bottom-6 end-6 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+        <div class="glass-card px-4 py-3 rounded-2xl border-cyan-400/40 bg-slate-900/95 text-white text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toastMessage">تم تسجيل مشاركتك بنجاح!</span>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-white/10 mt-12 py-6 text-center text-xs text-slate-500">
+        <p data-i18n="footerText">منصة استبيان مشاركة الطلبة التفاعلية • مدعومة بنظام تحليل خوارزمي ثنائي اللغة (العربية / Français)</p>
+    </footer>
+
+    <!-- Application Logic & Algorithmic Engine -->
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, getDocs, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 0. CLOUD DATABASE CONFIGURATION (PASTE YOUR KEYS HERE)
+        // ==========================================
+        const CLOUD_DB_CONFIG = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // رمز المشرف لتصفير النتائج المشتركة
+        const ADMIN_RESET_PIN = "maria 20072003";
+        const COLLECTION_PATH_APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'student-participation-live';
+
+        let cloudApp = null;
+        let db = null;
+        let auth = null;
+        let isCloudActive = false;
+        let unsubscribeSnapshot = null;
+
+        function parseConfigText(raw) {
+            if (!raw || typeof raw !== 'string') return null;
+            let trimmed = raw.trim();
+            if (!trimmed) return null;
+
+            // Strip optional variable declaration like "const firebaseConfig =" or "export default"
+            trimmed = trimmed
+                .replace(/^(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=\s*/i, '')
+                .replace(/^export\s+default\s*/i, '')
+                .replace(/;\s*$/, '')
+                .trim();
+
+            try {
+                const parsed = JSON.parse(trimmed);
+                if (parsed && typeof parsed.apiKey === 'string' && parsed.apiKey.trim() && typeof parsed.projectId === 'string' && parsed.projectId.trim()) {
+                    return parsed;
+                }
+            } catch (_) {
+                // Allow pasting JS object literal like { apiKey: "...", projectId: "..." }
+                const normalized = trimmed
+                    .replace(/\/\/[^\n]*/g, '')
+                    .replace(/\/\*[\s\S]*?\*\//g, '')
+                    .replace(/([{,]\s*)([a-zA-Z0-9_$-]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"')
+                    .replace(/,\s*([}\]])/g, '$1');
+                try {
+                    const parsedObj = JSON.parse(normalized);
+                    if (parsedObj && typeof parsedObj.apiKey === 'string' && parsedObj.apiKey.trim() && typeof parsedObj.projectId === 'string' && parsedObj.projectId.trim()) {
+                        return parsedObj;
+                    }
+                } catch (e2) {
+                    console.warn("Unable to parse cloud config:", e2);
+                }
+            }
+            return null;
+        }
+
+        function getEffectiveConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    const envCfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                    if (envCfg && envCfg.apiKey && envCfg.projectId) {
+                        return envCfg;
+                    }
+                } catch (e) {
+                    console.warn("Invalid environment config, checking saved or inline config.");
+                }
+            }
+
+            try {
+                const savedInlineConfig = localStorage.getItem('student_survey_cloud_cfg_v1');
+                const parsedSaved = parseConfigText(savedInlineConfig);
+                if (parsedSaved) {
+                    return parsedSaved;
+                }
+            } catch (storageErr) {
+                console.warn("Local storage read warning:", storageErr);
+            }
+
+            if (CLOUD_DB_CONFIG.apiKey && CLOUD_DB_CONFIG.apiKey !== "YOUR_API_KEY" && CLOUD_DB_CONFIG.projectId && CLOUD_DB_CONFIG.projectId !== "YOUR_PROJECT_ID") {
+                return CLOUD_DB_CONFIG;
+            }
+            return null;
+        }
+
+        // ==========================================
+        // 1. BILINGUAL DICTIONARY (ARABIC & FRENCH)
+        // ==========================================
+        const I18N = {
+            ar: {
+                dir: 'rtl',
+                langToggleLabel: 'Français (FR)',
+                navTitle: 'مرصد التفاعل الصفي الذكي',
+                navSubtitle: 'محرك التحليل الخوارزمي نشط',
+                cloudConnected: 'متصل بقاعدة البيانات الحية • مزامنة فورية للجميع',
+                cloudLocalFallback: 'وضع محلي (أدخل بيانات قاعدة البيانات الحية للمزامنة الجماعية)',
+                cloudErrorFallback: 'تعذر الاتصال السحابي • تم التبديل للوضع المحلي بأمان',
+                setupTitle: 'اربط قاعدة البيانات الحية لتظهر مشاركات جميع الطلبة فوراً للجميع',
+                setupDesc: 'حالياً تُحفظ الإجابات محلياً فقط. اضغط على "طريقة الإعداد السريع" لإلصاق بيانات قاعدة البيانات الحية وتفعيل المزامنة الفورية لجميع الطلبة.',
+                setupBtn: 'طريقة الإعداد السريع',
+                modalSetupTitle: 'خطوات تفعيل المزامنة الحية للطلبة',
+                setupStep1: 'أنشئ مشروعاً جديداً في قاعدة البيانات السحابية وفعّل قاعدة البيانات في وضع الاختبار أو السماح بالقراءة والكتابة.',
+                setupStep2: 'انسخ إعدادات تطبيق الويب (...apiKey, projectId, appId).',
+                setupStep3: 'الصق إعدادات JSON أو القيم في الحقل أدناه أو داخل CLOUD_DB_CONFIG ثم اضغط حفظ وتفعيل.',
+                setupStep4: 'ارفع الملف على استضافة مجانية مثل GitHub Pages أو Netlify وشارك الرابط مع الطلبة.',
+                modalClose: 'إغلاق',
+                configInputLabel: 'إعدادات قاعدة البيانات الحية (JSON):',
+                configInputPlaceholder: '{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}',
+                testConnBtn: 'اختبار الاتصال',
+                shareLinkLabel: 'رابط مشاركة الاستبيان مع الطلبة:',
+                copyLinkBtn: 'نسخ الرابط',
+                linkCopiedToast: 'تم نسخ رابط الاستبيان لمشاركته مع الطلبة!',
+                testSuccessMsg: 'تم التحقق من صحة الإعدادات ونجح الاتصال بالقاعدة الحية.',
+                saveConnectBtn: 'حفظ وتفعيل المزامنة الحية',
+                btnEnableAlerts: 'تفعيل إشعارات الجهاز',
+                btnAlertsActive: 'إشعارات الجهاز مفعّلة',
+                alertsEnabledToast: 'تم تفعيل إشعارات الجهاز! سيصلك تنبيه عند وصول أي مشاركة جديدة.',
+                alertsDeniedToast: 'تم رفض إذن الإشعارات في المتصفح. يمكنك تفعيلها من إعدادات المتصفح.',
+                alertsUnsupportedToast: 'متصفحك لا يدعم إشعارات النظام؛ تم تفعيل التنبيه الصوتي والمرئي داخل الصفحة.',
+                newSubmissionAlertTitle: 'مشاركة جديدة في الاستبيان!',
+                newSubmissionAlertBody: 'وصلت إجابة طالب جديد. إجمالي المشاركات الآن:',
+                newBadgeLabel: 'جديد',
+                invalidConfigToast: 'صيغة الإعدادات غير صحيحة! تأكد من وجود apiKey و projectId.',
+                cloudActivatedToast: 'تم الربط بقاعدة البيانات الحية وتفعيل المزامنة الفورية!',
+                cloudErrorToast: 'حدث خطأ أثناء الاتصال بقاعدة البيانات الحية. تحقق من البيانات وقواعد الوصول.',
+                saveErrorToast: 'تعذر حفظ الإجابة في قاعدة البيانات الحية. حاول مرة أخرى.',
+                resetErrorToast: 'تعذر حذف البيانات السحابية. تحقق من صلاحيات قاعدة البيانات.',
+                resetModalTitle: 'تصفير النتائج (خاص بالأستاذ / المشرف)',
+                resetModalDesc: 'لحماية نتائج القسم المشتركة من الحذف غير المقصود من طرف الطلبة، يرجى إدخال رمز المشرف السري لتأكيد تصفير جميع النتائج.',
+                resetPinPlaceholder: 'أدخل رمز المشرف...',
+                cancelBtn: 'إلغاء',
+                confirmResetBtn: 'تأكيد التصفير النهائي',
+                wrongPinToast: 'رمز المشرف غير صحيح! لم يتم حذف البيانات.',
+                navSurvey: 'الاستبيان',
+                navResults: 'النتائج والتكرار',
+                heroBadge: 'استبيان تفاعلي مدعوم بالتحليل الخوارزمي الفوري',
+                heroTitle: 'قياس وتحليل ديناميكية مشاركة الطلبة داخل القسم',
+                heroDesc: 'شارك برأيك حول تجربتك في التفاعل الصفي. يقوم النظام الخوارزمي بحساب التكرارات، تحليل العوائق، وتحديث المؤشرات البصرية والحركية للصفحة في الوقت الفعلي.',
+                kpiTotalLabel: 'إجمالي عدد النتائج',
+                kpiIndexLabel: 'مؤشر التفاعل الخوارزمي',
+                kpiClusterLabel: 'النمط الغالب في القسم',
+                kpiRatingLabel: 'متوسط التقييم الذاتي',
+                formHeader: 'نموذج الاستبيان',
+                formRequiredNote: '5 أسئلة سريعة',
+                labelName: 'الاسم أو الرمز (اختياري)',
+                placeholderName: 'مثال: سارة / طالب 14',
+                labelLevel: 'المستوى الدراسي / الفوج',
+                level1: 'السنة الأولى (فوج أ)',
+                level2: 'السنة الثانية (فوج ب)',
+                level3: 'السنة الثالثة (فوج ج)',
+                level4: 'ماستر / مستوى متقدم',
+                q5Title: '5. كيف تقيّم مستوى تفاعلك الشخصي في القسم؟',
+                submitBtn: 'إرسال الإجابة وتحديث الخوارزمية',
+                submittingBtn: 'جاري الإرسال والمزامنة...',
+                resultsHeader: 'لوحة النتائج والتكرارات الحية',
+                resultsSub: 'تُحدّث النسب والتكرارات تلقائياً مع كل مشاركة',
+                btnSimulate: '+ محاكاة طالب',
+                btnExport: 'تصدير CSV',
+                btnReset: 'تصفير النتائج',
+                algoCardTitle: 'مخرجات النظام الخوارزمي التكيفي',
+                algoCardSub: 'تصنيف سلوك الطلبة وتوليد التوصيات البيداغوجية',
+                clusterBarLabel: 'توزيع فئات الطلبة (Clustering):',
+                chart1Title: 'تكرار المشاركة في القسم (Q1)',
+                chart2Title: 'توزيع عوائق المشاركة (Q3)',
+                footerText: 'منصة استبيان مشاركة الطلبة التفاعلية • مدعومة بنظام تحليل خوارزمي ثنائي اللغة (العربية / Français)',
+                freqLabel: 'التكرار',
+                countUnit: 'طالب',
+                anonymous: 'طالب مجهول',
+                toastSubmitted: 'تم تسجيل إجابتك ومزامنتها مع نتائج القسم بنجاح!',
+                toastSimulated: 'تمت إضافة مشاركة افتراضية لمحاكاة البيانات!',
+                toastReset: 'تم تصفير جميع النتائج والإحصائيات بنجاح (0).',
+                toastExported: 'تم تحميل ملف النتائج الإحصائية (CSV).',
+                trendEmpty: 'بانتظار البيانات',
+                trendHigh: 'تفاعل مرتفع',
+                trendMid: 'تفاعل متوسط',
+                trendLow: 'يحتاج تحفيز',
+                personas: {
+                    leaders: 'المبادرون النشطون',
+                    observers: 'المتابعون الهادئون',
+                    hesitant: 'المترددون (بحاجة لدعم)'
+                },
+                questions: {
+                    q1: {
+                        title: '1. ما مدى تكرار مشاركتك في النقاشات أو الإجابة داخل القسم؟',
+                        options: {
+                            always: 'دائماً (في كل حصة)',
+                            often: 'غالباً (معظم الحصص)',
+                            sometimes: 'أحياناً (حسب الموضوع)',
+                            rarely: 'نادراً',
+                            never: 'أبداً'
+                        }
+                    },
+                    q2: {
+                        title: '2. ما هي طريقتك المفضلة للمشاركة في القسم؟',
+                        options: {
+                            raise_hand: 'رفع اليد والإجابة الشفوية المباشرة',
+                            group_work: 'المناقشات الجماعية وورشات العمل',
+                            ask_questions: 'طرح الأسئلة للاستفسار والفهم',
+                            written_board: 'الأنشطة الكتابية أو الحل على السبورة'
+                        }
+                    },
+                    q3: {
+                        title: '3. ما هو العائق الرئيسي الذي يمنعك أحياناً من المشاركة؟',
+                        options: {
+                            shyness: 'الخجل أو الخوف من الوقوع في الخطأ',
+                            preparation: 'عدم التحضير المسبق للدرس',
+                            fast_pace: 'سرعة سير الدرس وضيق الوقت',
+                            peer_judgment: 'الخوف من ردة فعل أو حكم الزملاء',
+                            none: 'لا يوجد عائق (أشارك بكل ثقة)'
+                        }
+                    },
+                    q4: {
+                        title: '4. ما هو العامل الأكثر تحفيزاً لك للمشاركة بفعالية؟',
+                        options: {
+                            encouragement: 'تشجيع الأستاذ وتقبله للأخطاء',
+                            grades: 'الحصول على نقاط إضافية وتقييم مستمر',
+                            interactive: 'الأنشطة التفاعلية والألعاب البيداغوجية',
+                            topic: 'جاذبية موضوع الدرس وارتباطه بالواقع'
+                        }
+                    }
+                }
+            },
+            fr: {
+                dir: 'ltr',
+                langToggleLabel: 'العربية (AR)',
+                navTitle: 'Observatoire Intelligent de Participation',
+                navSubtitle: 'Moteur d’analyse algorithmique actif',
+                cloudConnected: 'Connecté à la base en direct • Synchronisation instantanée',
+                cloudLocalFallback: 'Mode local (Ajoutez la configuration de la base en direct)',
+                cloudErrorFallback: 'Erreur de connexion cloud • Bascule sécurisée en mode local',
+                setupTitle: 'Connectez la base en direct pour afficher instantanément les réponses de tous les étudiants',
+                setupDesc: 'Les réponses sont enregistrées localement pour l’instant. Cliquez sur « Configuration rapide » pour coller les clés de la base en direct.',
+                setupBtn: 'Configuration rapide',
+                modalSetupTitle: 'Étapes d’activation de la synchronisation en direct',
+                setupStep1: 'Créez un nouveau projet dans la base cloud et activez la base en mode test ou autorisez la lecture/écriture.',
+                setupStep2: 'Copiez la configuration de l’application web (...apiKey, projectId, appId).',
+                setupStep3: 'Collez le JSON ou les valeurs ci-dessous ou dans CLOUD_DB_CONFIG puis cliquez sur Enregistrer et activer.',
+                setupStep4: 'Publiez le fichier sur un hébergement gratuit comme GitHub Pages ou Netlify et partagez le lien avec les étudiants.',
+                modalClose: 'Fermer',
+                configInputLabel: 'Configuration de la base en direct (JSON) :',
+                configInputPlaceholder: '{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}',
+                testConnBtn: 'Tester la connexion',
+                shareLinkLabel: 'Lien de partage du sondage avec les étudiants :',
+                copyLinkBtn: 'Copier le lien',
+                linkCopiedToast: 'Lien du sondage copié pour partage avec les étudiants !',
+                testSuccessMsg: 'Configuration valide et connexion en direct réussie.',
+                saveConnectBtn: 'Enregistrer et activer le direct',
+                btnEnableAlerts: 'Activer alertes appareil',
+                btnAlertsActive: 'Alertes appareil actives',
+                alertsEnabledToast: 'Alertes de l’appareil activées ! Vous serez notifié à chaque nouvelle réponse.',
+                alertsDeniedToast: 'Permission de notification refusée. Activez-la dans les paramètres du navigateur.',
+                alertsUnsupportedToast: 'Notifications système non supportées ; alerte sonore et visuelle activée.',
+                newSubmissionAlertTitle: 'Nouvelle participation au sondage !',
+                newSubmissionAlertBody: 'Une nouvelle réponse a été reçue. Total actuel :',
+                newBadgeLabel: 'Nouveau',
+                invalidConfigToast: 'Format invalide ! Vérifiez apiKey et projectId.',
+                cloudActivatedToast: 'Base en direct connectée et synchronisation activée !',
+                cloudErrorToast: 'Erreur de connexion à la base en direct. Vérifiez la configuration et les règles.',
+                saveErrorToast: 'Impossible d’enregistrer la réponse en direct. Réessayez.',
+                resetErrorToast: 'Impossible de supprimer les données cloud. Vérifiez les permissions.',
+                resetModalTitle: 'Réinitialiser les résultats (Réservé à l’enseignant)',
+                resetModalDesc: 'Pour protéger les résultats partagés de la classe, saisissez le code administrateur secret pour confirmer la remise à zéro.',
+                resetPinPlaceholder: 'Code administrateur...',
+                cancelBtn: 'Annuler',
+                confirmResetBtn: 'Confirmer la réinitialisation',
+                wrongPinToast: 'Code administrateur incorrect ! Aucune donnée supprimée.',
+                navSurvey: 'Sondage',
+                navResults: 'Résultats & Fréquences',
+                heroBadge: 'Sondage interactif propulsé par un algorithme en temps réel',
+                heroTitle: 'Mesure et analyse de la participation des étudiants en classe',
+                heroDesc: 'Partagez votre expérience de participation en classe. Le système algorithmique calcule les fréquences, détecte les obstacles et anime dynamiquement l’interface en temps réel.',
+                kpiTotalLabel: 'Nombre total de réponses',
+                kpiIndexLabel: 'Indice d’engagement',
+                kpiClusterLabel: 'Profil dominant en classe',
+                kpiRatingLabel: 'Auto-évaluation moyenne',
+                formHeader: 'Formulaire du sondage',
+                formRequiredNote: '5 questions rapides',
+                labelName: 'Nom ou Identifiant (Optionnel)',
+                placeholderName: 'Ex: Sara / Étudiant 14',
+                labelLevel: 'Niveau d’étude / Groupe',
+                level1: '1ère Année (Groupe A)',
+                level2: '2ème Année (Groupe B)',
+                level3: '3ème Année (Groupe C)',
+                level4: 'Master / Niveau avancé',
+                q5Title: '5. Comment évaluez-vous votre niveau d’engagement personnel ?',
+                submitBtn: 'Envoyer et actualiser l’algorithme',
+                submittingBtn: 'Envoi et synchronisation...',
+                resultsHeader: 'Tableau des résultats et fréquences',
+                resultsSub: 'Les fréquences et pourcentages s’actualisent en direct',
+                btnSimulate: '+ Simuler étudiant',
+                btnExport: 'Exporter CSV',
+                btnReset: 'Réinitialiser (0)',
+                algoCardTitle: 'Sorties du Système Algorithmique Adaptatif',
+                algoCardSub: 'Classification comportementale et recommandations pédagogiques',
+                clusterBarLabel: 'Répartition des profils (Clustering) :',
+                chart1Title: 'Fréquence de participation (Q1)',
+                chart2Title: 'Obstacles à la participation (Q3)',
+                footerText: 'Plateforme interactive de sondage étudiant • Propulsée par un moteur algorithmique bilingue (العربية / Français)',
+                freqLabel: 'Fréquence',
+                countUnit: 'étudiant(s)',
+                anonymous: 'Étudiant anonyme',
+                toastSubmitted: 'Réponse enregistrée et synchronisée avec la classe !',
+                toastSimulated: 'Participation simulée ajoutée avec succès !',
+                toastReset: 'Tous les résultats et statistiques ont été remis à zéro (0).',
+                toastExported: 'Fichier statistique (CSV) téléchargé.',
+                trendEmpty: 'En attente',
+                trendHigh: 'Engagement élevé',
+                trendMid: 'Engagement moyen',
+                trendLow: 'Besoin de stimulation',
+                personas: {
+                    leaders: 'Leaders Actifs',
+                    observers: 'Observateurs Calmes',
+                    hesitant: 'Apprenants Hésitants'
+                },
+                questions: {
+                    q1: {
+                        title: '1. À quelle fréquence participez-vous aux discussions en classe ?',
+                        options: {
+                            always: 'Toujours (à chaque séance)',
+                            often: 'Souvent (la plupart des séances)',
+                            sometimes: 'Parfois (selon le sujet)',
+                            rarely: 'Rarement',
+                            never: 'Jamais'
+                        }
+                    },
+                    q2: {
+                        title: '2. Quelle est votre manière préférée de participer ?',
+                        options: {
+                            raise_hand: 'Lever la main et répondre oralement',
+                            group_work: 'Discussions en groupe et ateliers',
+                            ask_questions: 'Poser des questions pour comprendre',
+                            written_board: 'Activités écrites ou passage au tableau'
+                        }
+                    },
+                    q3: {
+                        title: '3. Quel est le principal obstacle à votre participation ?',
+                        options: {
+                            shyness: 'Timidité ou peur de faire des erreurs',
+                            preparation: 'Manque de préparation préalable',
+                            fast_pace: 'Rythme rapide du cours',
+                            peer_judgment: 'Peur du jugement des camarades',
+                            none: 'Aucun obstacle (je participe avec confiance)'
+                        }
+                    },
+                    q4: {
+                        title: '4. Quel facteur vous motive le plus à participer ?',
+                        options: {
+                            encouragement: 'Encouragement de l’enseignant',
+                            grades: 'Points bonus et évaluation continue',
+                            interactive: 'Activités interactives et jeux pédagogiques',
+                            topic: 'Intérêt du sujet et lien avec la réalité'
+                        }
+                    }
+                }
+            }
+        };
+
+        // ==========================================
+        // 2. STATE & REAL-TIME CLOUD SYNC ENGINE
+        // ==========================================
+        let currentLang = 'ar';
+        let responses = [];
+        let freqChartInstance = null;
+        let barriersChartInstance = null;
+        let lastConnectionState = 'local'; // 'connected' | 'local' | 'error'
+        let hasInitializedResponsesStream = false;
+        let knownResponseIds = new Set();
+        let unseenNewCount = 0;
+        let deviceAlertsEnabled = false;
+        const baseDocumentTitle = document.title;
+
+        function loadAlertPreferenceSafely() {
+            try {
+                return localStorage.getItem('student_survey_device_alerts_v1') === 'true';
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function saveAlertPreferenceSafely(enabled) {
+            try {
+                localStorage.setItem('student_survey_device_alerts_v1', enabled ? 'true' : 'false');
+            } catch (_) {}
+        }
+
+        function playSoftChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.36);
+            } catch (_) {}
+        }
+
+        function updateAlertButtonUI() {
+            const btn = document.getElementById('deviceAlertsBtn');
+            const label = document.getElementById('deviceAlertsLabel');
+            if (!btn || !label) return;
+            const dict = I18N[currentLang];
+
+            if (deviceAlertsEnabled) {
+                label.textContent = dict.btnAlertsActive;
+                btn.className = 'px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-bold flex items-center gap-1.5 transition';
+            } else {
+                label.textContent = dict.btnEnableAlerts;
+                btn.className = 'px-3 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 text-xs font-bold flex items-center gap-1.5 transition';
+            }
+        }
+
+        function updateUnseenBadgeAndTitle(totalCount) {
+            const badge = document.getElementById('newArrivalBadge');
+            const dict = I18N[currentLang];
+            if (badge) {
+                if (unseenNewCount > 0) {
+                    badge.textContent = `+${unseenNewCount} ${dict.newBadgeLabel}`;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+            document.title = unseenNewCount > 0
+                ? `(${unseenNewCount}) ${baseDocumentTitle}`
+                : baseDocumentTitle;
+        }
+
+        window.toggleDeviceNotifications = async function() {
+            const dict = I18N[currentLang];
+
+            if (deviceAlertsEnabled) {
+                deviceAlertsEnabled = false;
+                saveAlertPreferenceSafely(false);
+                updateAlertButtonUI();
+                return;
+            }
+
+            if (typeof Notification === 'undefined') {
+                deviceAlertsEnabled = true;
+                saveAlertPreferenceSafely(true);
+                updateAlertButtonUI();
+                playSoftChime();
+                showToast(dict.alertsUnsupportedToast);
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                deviceAlertsEnabled = true;
+                saveAlertPreferenceSafely(true);
+                updateAlertButtonUI();
+                playSoftChime();
+                showToast(dict.alertsEnabledToast);
+                return;
+            }
+
+            if (Notification.permission === 'denied') {
+                showToast(dict.alertsDeniedToast);
+                return;
+            }
+
+            try {
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') {
+                    deviceAlertsEnabled = true;
+                    saveAlertPreferenceSafely(true);
+                    updateAlertButtonUI();
+                    playSoftChime();
+                    showToast(dict.alertsEnabledToast);
+                } else {
+                    showToast(dict.alertsDeniedToast);
+                }
+            } catch (_) {
+                deviceAlertsEnabled = true;
+                saveAlertPreferenceSafely(true);
+                updateAlertButtonUI();
+                showToast(dict.alertsUnsupportedToast);
+            }
+        };
+
+        function triggerDeviceNotificationForNewSubmissions(newItems, totalCount) {
+            if (!newItems || newItems.length === 0) return;
+
+            unseenNewCount += newItems.length;
+            updateUnseenBadgeAndTitle(totalCount);
+            playSoftChime();
+
+            const dict = I18N[currentLang];
+            const latest = newItems[newItems.length - 1];
+            const levelLabel = latest?.level ? ` [${latest.level}]` : '';
+            const bodyText = `${dict.newSubmissionAlertBody} ${totalCount}${levelLabel}`;
+
+            if (deviceAlertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                try {
+                    const sysNotif = new Notification(dict.newSubmissionAlertTitle, {
+                        body: bodyText,
+                        tag: 'student-survey-live-update',
+                        renotify: true
+                    });
+                    sysNotif.onclick = () => {
+                        window.focus();
+                        unseenNewCount = 0;
+                        updateUnseenBadgeAndTitle(responses.length);
+                        sysNotif.close();
+                    };
+                } catch (notifErr) {
+                    console.warn("System notification error:", notifErr);
+                }
+            }
+
+            showToast(`${dict.newSubmissionAlertTitle} (${totalCount})`);
+        }
+
+        function syncIncomingResponses(incomingList) {
+            const currentIds = new Set();
+            const newlyArrived = [];
+
+            incomingList.forEach((item, idx) => {
+                const key = item.id || `local-${item.timestamp || idx}-${idx}`;
+                currentIds.add(key);
+                if (hasInitializedResponsesStream && !knownResponseIds.has(key)) {
+                    newlyArrived.push(item);
+                }
+            });
+
+            knownResponseIds = currentIds;
+            hasInitializedResponsesStream = true;
+            responses = incomingList;
+
+            if (newlyArrived.length > 0) {
+                triggerDeviceNotificationForNewSubmissions(newlyArrived, responses.length);
+            }
+            updateUnseenBadgeAndTitle(responses.length);
+        }
+
+        window.addEventListener('focus', () => {
+            if (unseenNewCount > 0) {
+                unseenNewCount = 0;
+                updateUnseenBadgeAndTitle(responses.length);
+            }
+        });
+
+        window.simulateRandomResponse = async function() {
+            const levels = ['L1', 'L2', 'L3', 'M1'];
+            const q1Opts = ['always', 'often', 'sometimes', 'rarely', 'never'];
+            const q2Opts = ['raise_hand', 'group_work', 'ask_questions', 'written_board'];
+            const q3Opts = ['shyness', 'preparation', 'fast_pace', 'peer_judgment', 'none'];
+            const q4Opts = ['encouragement', 'grades', 'interactive', 'topic'];
+
+            const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+            const q1 = pick(q1Opts);
+            const q5 = q1 === 'always' ? 5 : (q1 === 'often' ? 4 : (q1 === 'sometimes' ? 3 : 2));
+
+            await saveResponseRecord({
+                level: pick(levels),
+                q1,
+                q2: pick(q2Opts),
+                q3: pick(q3Opts),
+                q4: pick(q4Opts),
+                q5,
+                lang: currentLang,
+                timestamp: Date.now()
+            });
+
+            showToast(I18N[currentLang].toastSimulated);
+        };
+
+        function loadLocalResponsesSafely() {
+            try {
+                const raw = localStorage.getItem('student_survey_data_v2');
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (err) {
+                console.warn("Local storage read error:", err);
+                return [];
+            }
+        }
+
+        function saveLocalResponsesSafely(list) {
+            try {
+                localStorage.setItem('student_survey_data_v2', JSON.stringify(Array.isArray(list) ? list : []));
+            } catch (err) {
+                console.warn("Local storage write error:", err);
+            }
+        }
+
+        function updateConnectionBadge(mode) {
+            if (mode) {
+                lastConnectionState = mode;
+            }
+            const dot = document.getElementById('cloudStatusDot');
+            const text = document.getElementById('cloudStatusText');
+            const banner = document.getElementById('setupBanner');
+            const dict = I18N[currentLang];
+
+            if (!dot || !text) return;
+
+            if (lastConnectionState === 'connected') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                text.textContent = dict.cloudConnected;
+                if (banner) banner.classList.add('hidden');
+            } else if (lastConnectionState === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                text.textContent = dict.cloudErrorFallback;
+                if (banner) banner.classList.remove('hidden');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                text.textContent = dict.cloudLocalFallback;
+                if (banner) banner.classList.remove('hidden');
+            }
+        }
+
+        async function initCloudSync() {
+            const config = getEffectiveConfig();
+            if (!config) {
+                isCloudActive = false;
+                const localList = loadLocalResponsesSafely();
+                updateConnectionBadge('local');
+                syncIncomingResponses(localList);
+                updateDashboard();
+                return false;
+            }
+
+            try {
+                if (typeof unsubscribeSnapshot === 'function') {
+                    unsubscribeSnapshot();
+                    unsubscribeSnapshot = null;
+                }
+
+                // Safely dispose of any prior survey app instance before initializing a fresh one
+                const existingApps = getApps().filter(app => app.name.startsWith('survey_app_'));
+                for (const prevApp of existingApps) {
+                    try {
+                        await deleteApp(prevApp);
+                    } catch (cleanupErr) {
+                        console.warn("Previous app cleanup notice:", cleanupErr);
+                    }
+                }
+
+                const appName = `survey_app_${config.projectId}_${Date.now()}`;
+                cloudApp = initializeApp(config, appName);
+                auth = getAuth(cloudApp);
+                db = getFirestore(cloudApp);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                const responsesCol = collection(db, 'artifacts', COLLECTION_PATH_APP_ID, 'public', 'data', 'responses');
+                unsubscribeSnapshot = onSnapshot(
+                    responsesCol,
+                    (snapshot) => {
+                        const liveData = [];
+                        snapshot.forEach((docSnap) => {
+                            liveData.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        isCloudActive = true;
+                        updateConnectionBadge('connected');
+                        syncIncomingResponses(liveData);
+                        updateDashboard();
+                    },
+                    (error) => {
+                        console.error("Cloud sync error, falling back to local storage:", error);
+                        isCloudActive = false;
+                        const localList = loadLocalResponsesSafely();
+                        updateConnectionBadge('error');
+                        syncIncomingResponses(localList);
+                        updateDashboard();
+                        showToast(I18N[currentLang].cloudErrorToast);
+                    }
+                );
+                return true;
+            } catch (err) {
+                console.error("Failed to initialize cloud DB:", err);
+                isCloudActive = false;
+                const localList = loadLocalResponsesSafely();
+                updateConnectionBadge('error');
+                syncIncomingResponses(localList);
+                updateDashboard();
+                showToast(I18N[currentLang].cloudErrorToast);
+                return false;
+            }
+        }
+
+        async function saveResponseRecord(entry) {
+            if (isCloudActive && db && auth?.currentUser) {
+                const responsesCol = collection(db, 'artifacts', COLLECTION_PATH_APP_ID, 'public', 'data', 'responses');
+                await addDoc(responsesCol, {
+                    ...entry,
+                    createdAt: serverTimestamp()
+                });
+            } else {
+                const updated = [...responses, entry];
+                saveLocalResponsesSafely(updated);
+                syncIncomingResponses(updated);
+                updateDashboard();
+            }
+        }
+
+        window.toggleSetupModal = function(show) {
+            const modal = document.getElementById('setupModal');
+            if (!modal) return;
+            if (show) {
+                const inputEl = document.getElementById('cloudConfigInput');
+                const savedCfg = getEffectiveConfig();
+                if (inputEl && savedCfg) {
+                    inputEl.value = JSON.stringify(savedCfg, null, 2);
+                }
+                const shareUrlEl = document.getElementById('currentPageShareUrl');
+                if (shareUrlEl) {
+                    shareUrlEl.textContent = window.location.href;
+                }
+                const hintEl = document.getElementById('setupStatusHint');
+                if (hintEl) hintEl.textContent = '';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.testCloudConnectionFromModal = async function() {
+            const rawInput = document.getElementById('cloudConfigInput').value;
+            const parsed = parseConfigText(rawInput);
+            const dict = I18N[currentLang];
+            const hintEl = document.getElementById('setupStatusHint');
+
+            if (!parsed) {
+                if (hintEl) hintEl.textContent = dict.invalidConfigToast;
+                showToast(dict.invalidConfigToast);
+                return;
+            }
+
+            try {
+                localStorage.setItem('student_survey_cloud_cfg_v1', JSON.stringify(parsed));
+            } catch (_) {}
+
+            if (hintEl) hintEl.textContent = dict.submittingBtn;
+            const ok = await initCloudSync();
+            if (hintEl) {
+                hintEl.textContent = ok ? dict.testSuccessMsg : dict.cloudErrorToast;
+            }
+        };
+
+        window.copyShareLink = function() {
+            const urlText = window.location.href;
+            const dict = I18N[currentLang];
+            try {
+                const tempInput = document.createElement('input');
+                tempInput.value = urlText;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+            } catch (_) {}
+            showToast(dict.linkCopiedToast);
+        };
+
+        window.applyCloudConfigFromModal = async function() {
+            const rawInput = document.getElementById('cloudConfigInput').value;
+            const parsed = parseConfigText(rawInput);
+            const dict = I18N[currentLang];
+            const hintEl = document.getElementById('setupStatusHint');
+
+            if (!parsed) {
+                if (hintEl) hintEl.textContent = dict.invalidConfigToast;
+                showToast(dict.invalidConfigToast);
+                return;
+            }
+
+            try {
+                localStorage.setItem('student_survey_cloud_cfg_v1', JSON.stringify(parsed));
+            } catch (_) {}
+
+            if (hintEl) hintEl.textContent = dict.submittingBtn;
+            const connectedOk = await initCloudSync();
+            if (connectedOk) {
+                if (hintEl) hintEl.textContent = '';
+                toggleSetupModal(false);
+                showToast(dict.cloudActivatedToast);
+            } else if (hintEl) {
+                hintEl.textContent = dict.cloudErrorToast;
+            }
+        };
+
+        // ==========================================
+        // 3. LANGUAGE & TRANSLATION SYSTEM
+        // ==========================================
+        window.toggleLanguage = function() {
+            currentLang = currentLang === 'ar' ? 'fr' : 'ar';
+            applyTranslations();
+        };
+
+        function applyTranslations() {
+            const dict = I18N[currentLang];
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = dict.dir;
+            document.getElementById('langToggleLabel').textContent = dict.langToggleLabel;
+            document.getElementById('navTitle').textContent = dict.navTitle;
+            document.getElementById('navSubtitle').textContent = dict.navSubtitle;
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) {
+                    el.textContent = dict[key];
+                }
+            });
+
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (dict[key]) {
+                    el.placeholder = dict[key];
+                }
+            });
+
+            const shareUrlEl = document.getElementById('currentPageShareUrl');
+            if (shareUrlEl) {
+                shareUrlEl.textContent = window.location.href;
+            }
+
+            updateConnectionBadge();
+            updateAlertButtonUI();
+            updateUnseenBadgeAndTitle(responses.length);
+
+            renderSurveyQuestions();
+            updateDashboard();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 4. SURVEY FORM RENDERING & SUBMISSION
+        // ==========================================
+        function renderSurveyQuestions() {
+            const container = document.getElementById('questionsContainer');
+            if (!container) return;
+            const dict = I18N[currentLang];
+            const qKeys = ['q1', 'q2', 'q3', 'q4'];
+
+            container.innerHTML = qKeys.map((qKey, idx) => {
+                const qData = dict.questions[qKey];
+                const optionsHtml = Object.entries(qData.options).map(([optKey, optLabel], optIdx) => {
+                    const checkedAttr = optIdx === 0 ? 'checked' : '';
+                    return `
+                        <label class="option-pill cursor-pointer block">
+                            <input type="radio" name="${qKey}" value="${optKey}" class="sr-only" ${checkedAttr}>
+                            <div class="px-3.5 py-2.5 rounded-xl bg-slate-900/75 border border-white/10 text-xs sm:text-sm text-slate-200 font-medium transition hover:border-indigo-400/50 flex items-center justify-between gap-2">
+                                <span>${optLabel}</span>
+                                <span class="w-2 h-2 rounded-full bg-cyan-400/70 shrink-0"></span>
+                            </div>
+                        </label>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="space-y-2.5" data-q-index="${idx}">
+                        <label class="block text-sm font-bold text-slate-200">${qData.title}</label>
+                        <div class="grid grid-cols-1 gap-2">${optionsHtml}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderStarRating() {
+            const group = document.getElementById('starRatingGroup');
+            const hiddenInput = document.getElementById('q5Value');
+            const badge = document.getElementById('ratingTextBadge');
+            if (!group || !hiddenInput || !badge) return;
+
+            group.innerHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'p-1.5 rounded-lg text-amber-400 hover:scale-110 transition';
+                btn.innerHTML = `<i data-lucide="star" class="w-5 h-5 ${i <= Number(hiddenInput.value) ? 'fill-amber-400' : ''}"></i>`;
+                btn.addEventListener('click', () => {
+                    hiddenInput.value = String(i);
+                    badge.textContent = `${i} / 5`;
+                    renderStarRating();
+                    lucide.createIcons();
+                });
+                group.appendChild(btn);
+            }
+        }
+
+        document.getElementById('participationForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('submitSurveyBtn');
+            const dict = I18N[currentLang];
+            const originalBtnHtml = submitBtn.innerHTML;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>${dict.submittingBtn}</span>`;
+            lucide.createIcons();
+
+            try {
+                const level = document.getElementById('studentLevel').value;
+                const q1 = document.querySelector('input[name="q1"]:checked')?.value || 'sometimes';
+                const q2 = document.querySelector('input[name="q2"]:checked')?.value || 'raise_hand';
+                const q3 = document.querySelector('input[name="q3"]:checked')?.value || 'none';
+                const q4 = document.querySelector('input[name="q4"]:checked')?.value || 'encouragement';
+                const q5 = Number(document.getElementById('q5Value').value || 4);
+
+                await saveResponseRecord({
+                    level,
+                    q1,
+                    q2,
+                    q3,
+                    q4,
+                    q5,
+                    lang: currentLang,
+                    timestamp: Date.now()
+                });
+
+                showToast(dict.toastSubmitted);
+            } catch (err) {
+                console.error("Error submitting survey response:", err);
+                showToast(dict.saveErrorToast);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+                lucide.createIcons();
+            }
+        });
+
+        // ==========================================
+        // 5. ALGORITHMIC ENGINE & DASHBOARD UPDATES
+        // ==========================================
+        let algoMetrics = {
+            engagementScore: 0,
+            particleSpeedMultiplier: 0.65,
+            primaryHue: 225
+        };
+
+        function computeAlgorithmicState(data) {
+            const dict = I18N[currentLang];
+            if (!data || data.length === 0) {
+                return {
+                    total: 0,
+                    indexPct: 0,
+                    avgRating: '0.0',
+                    dominantClusterLabel: '--',
+                    trendLabel: dict.trendEmpty,
+                    pulseHz: '0.00 Hz',
+                    recommendation: currentLang === 'ar'
+                        ? 'لا توجد مشاركات مسجلة بعد. ابدأ بإرسال أول إجابة أو استخدم زر المحاكاة لتشغيل التحليل الخوارزمي الحي.'
+                        : 'Aucune réponse enregistrée pour le moment. Soumettez une réponse ou utilisez la simulation pour lancer l’analyse algorithmique.',
+                    clusters: { leadersPct: 0, observersPct: 0, hesitantPct: 0 },
+                    speed: 0.55,
+                    hue: 220
+                };
+            }
+
+            const q1Weights = { always: 1.0, often: 0.78, sometimes: 0.52, rarely: 0.25, never: 0.05 };
+            let weightedSum = 0;
+            let ratingSum = 0;
+            let leaders = 0;
+            let observers = 0;
+            let hesitant = 0;
+
+            data.forEach(item => {
+                const w = q1Weights[item.q1] ?? 0.4;
+                const ratingNorm = (Number(item.q5) || 3) / 5;
+                const score = (w * 0.65 + ratingNorm * 0.35);
+                weightedSum += score;
+                ratingSum += Number(item.q5) || 0;
+
+                if (score >= 0.72) leaders++;
+                else if (score >= 0.45) observers++;
+                else hesitant++;
+            });
+
+            const total = data.length;
+            const indexPct = Math.round((weightedSum / total) * 100);
+            const avgRating = (ratingSum / total).toFixed(1);
+
+            const leadersPct = Math.round((leaders / total) * 100);
+            const observersPct = Math.round((observers / total) * 100);
+            const hesitantPct = Math.max(0, 100 - leadersPct - observersPct);
+
+            let dominantClusterLabel = dict.personas.observers;
+            if (leaders >= observers && leaders >= hesitant) dominantClusterLabel = dict.personas.leaders;
+            else if (hesitant >= leaders && hesitant >= observers) dominantClusterLabel = dict.personas.hesitant;
+
+            let trendLabel = dict.trendMid;
+            let speed = 1.0;
+            let hue = 215;
+
+            if (indexPct >= 70) {
+                trendLabel = dict.trendHigh;
+                speed = 1.65;
+                hue = 165;
+            } else if (indexPct < 45) {
+                trendLabel = dict.trendLow;
+                speed = 0.75;
+                hue = 38;
+            }
+
+            const hz = ((indexPct / 100) * 2.4 + 0.3).toFixed(2) + ' Hz';
+            const recommendation = currentLang === 'ar'
+                ? `بناءً على (${total}) مشاركة، بلغ مؤشر التفاعل (${indexPct}%) والنمط الغالب هو "${dominantClusterLabel}". يُنصح بتعزيز الأنشطة التفاعلية وتقليل العوائق الصفية لرفع نسبة المبادرة.`
+                : `Sur (${total}) réponses, l’indice d’engagement atteint (${indexPct}%) avec un profil dominant « ${dominantClusterLabel} ». Privilégiez les activités interactives pour stimuler la participation.`;
+
+            return {
+                total,
+                indexPct,
+                avgRating,
+                dominantClusterLabel,
+                trendLabel,
+                pulseHz: hz,
+                recommendation,
+                clusters: { leadersPct, observersPct, hesitantPct },
+                speed,
+                hue
+            };
+        }
+
+        function countFrequencies(data, field, optionKeys) {
+            const counts = {};
+            optionKeys.forEach(k => { counts[k] = 0; });
+            data.forEach(item => {
+                const val = item[field];
+                if (Object.prototype.hasOwnProperty.call(counts, val)) {
+                    counts[val]++;
+                }
+            });
+            return counts;
+        }
+
+        function renderCharts(data) {
+            const dict = I18N[currentLang];
+            const q1Keys = Object.keys(dict.questions.q1.options);
+            const q1Labels = Object.values(dict.questions.q1.options);
+            const q1Counts = countFrequencies(data, 'q1', q1Keys);
+
+            const q3Keys = Object.keys(dict.questions.q3.options);
+            const q3Labels = Object.values(dict.questions.q3.options);
+            const q3Counts = countFrequencies(data, 'q3', q3Keys);
+
+            const freqCtx = document.getElementById('frequencyChart')?.getContext('2d');
+            if (freqCtx) {
+                if (freqChartInstance) freqChartInstance.destroy();
+                freqChartInstance = new Chart(freqCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: q1Labels,
+                        datasets: [{
+                            label: dict.freqLabel,
+                            data: q1Keys.map(k => q1Counts[k]),
+                            backgroundColor: ['rgba(56, 189, 248, 0.75)', 'rgba(99, 102, 241, 0.75)', 'rgba(168, 85, 247, 0.75)', 'rgba(245, 158, 11, 0.75)', 'rgba(244, 63, 94, 0.75)'],
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } },
+                            y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+                        }
+                    }
+                });
+            }
+
+            const barCtx = document.getElementById('barriersChart')?.getContext('2d');
+            if (barCtx) {
+                if (barriersChartInstance) barriersChartInstance.destroy();
+                barriersChartInstance = new Chart(barCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: q3Labels,
+                        datasets: [{
+                            data: q3Keys.map(k => q3Counts[k]),
+                            backgroundColor: ['rgba(244, 63, 94, 0.78)', 'rgba(245, 158, 11, 0.78)', 'rgba(99, 102, 241, 0.78)', 'rgba(168, 85, 247, 0.78)', 'rgba(16, 185, 129, 0.78)'],
+                            borderColor: '#0f172a',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function renderDetailedFrequencyCards(data) {
+            const container = document.getElementById('detailedFrequencyContainer');
+            if (!container) return;
+            const dict = I18N[currentLang];
+            const total = data.length;
+
+            container.innerHTML = ['q1', 'q2', 'q3', 'q4'].map(qKey => {
+                const qObj = dict.questions[qKey];
+                const optEntries = Object.entries(qObj.options);
+                const counts = countFrequencies(data, qKey, optEntries.map(([k]) => k));
+
+                const rowsHtml = optEntries.map(([optKey, label]) => {
+                    const count = counts[optKey] || 0;
+                    const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-300 font-medium">${label}</span>
+                                <span class="text-cyan-300 font-bold">${count} ${dict.countUnit} (${pct}%)</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-white/5">
+                                <div class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-500" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="glass-card rounded-2xl p-5 space-y-3">
+                        <h5 class="text-xs sm:text-sm font-bold text-white">${qObj.title}</h5>
+                        <div class="space-y-2.5">${rowsHtml}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateDashboard() {
+            const metrics = computeAlgorithmicState(responses);
+            algoMetrics.engagementScore = metrics.indexPct;
+            algoMetrics.particleSpeedMultiplier = metrics.speed;
+            algoMetrics.primaryHue = metrics.hue;
+
+            document.getElementById('kpiTotalCount').textContent = String(metrics.total);
+            document.getElementById('kpiEngagementIndex').textContent = `${metrics.indexPct}%`;
+            document.getElementById('kpiIndexTrend').textContent = metrics.trendLabel;
+            document.getElementById('kpiDominantCluster').textContent = metrics.dominantClusterLabel;
+            document.getElementById('kpiAvgRating').textContent = metrics.avgRating;
+
+            document.getElementById('algoStateTag').textContent = metrics.pulseHz;
+            document.getElementById('algoRecommendationText').textContent = metrics.recommendation;
+
+            document.getElementById('clusterLeaderText').textContent = `${I18N[currentLang].personas.leaders}: ${metrics.clusters.leadersPct}%`;
+            document.getElementById('clusterObserverText').textContent = `${I18N[currentLang].personas.observers}: ${metrics.clusters.observersPct}%`;
+            document.getElementById('clusterHesitantText').textContent = `${I18N[currentLang].personas.hesitant}: ${metrics.clusters.hesitantPct}%`;
+
+            document.getElementById('barClusterLeaders').style.width = `${metrics.clusters.leadersPct}%`;
+            document.getElementById('barClusterObservers').style.width = `${metrics.clusters.observersPct}%`;
+            document.getElementById('barClusterHesitant').style.width = `${metrics.clusters.hesitantPct}%`;
+
+            renderCharts(responses);
+            renderDetailedFrequencyCards(responses);
+        }
+
+        // ==========================================
+        // 6. MODALS, RESET, EXPORT & TOASTS
+        // ==========================================
+        window.toggleSetupModal = function(show) {
+            const modal = document.getElementById('setupModal');
+            if (!modal) return;
+            if (show) {
+                const inputEl = document.getElementById('cloudConfigInput');
+                const savedCfg = getEffectiveConfig();
+                if (inputEl && savedCfg) {
+                    inputEl.value = JSON.stringify(savedCfg, null, 2);
+                }
+                const shareUrlEl = document.getElementById('currentPageShareUrl');
+                if (shareUrlEl) {
+                    shareUrlEl.textContent = window.location.href;
+                }
+                const hintEl = document.getElementById('setupStatusHint');
+                if (hintEl) hintEl.textContent = '';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.openResetModal = function() {
+            const modal = document.getElementById('adminResetModal');
+            const pinInput = document.getElementById('adminPinInput');
+            if (pinInput) pinInput.value = '';
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            }
+        };
+
+        window.closeResetModal = function() {
+            const modal = document.getElementById('adminResetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.confirmAdminReset = async function() {
+            const pin = document.getElementById('adminPinInput').value.trim();
+            const dict = I18N[currentLang];
+
+            if (pin !== ADMIN_RESET_PIN) {
+                showToast(dict.wrongPinToast);
+                return;
+            }
+
+            closeResetModal();
+
+            if (isCloudActive && db && auth?.currentUser) {
+                try {
+                    const responsesCol = collection(db, 'artifacts', COLLECTION_PATH_APP_ID, 'public', 'data', 'responses');
+                    const snap = await getDocs(responsesCol);
+                    const deletePromises = [];
+                    snap.forEach((docSnap) => {
+                        deletePromises.push(deleteDoc(doc(db, 'artifacts', COLLECTION_PATH_APP_ID, 'public', 'data', 'responses', docSnap.id)));
+                    });
+                    await Promise.all(deletePromises);
+                    unseenNewCount = 0;
+                    updateUnseenBadgeAndTitle(0);
+                    showToast(dict.toastReset);
+                } catch (err) {
+                    console.error("Failed to reset cloud collection:", err);
+                    showToast(dict.resetErrorToast);
+                }
+            } else {
+                responses = [];
+                knownResponseIds = new Set();
+                unseenNewCount = 0;
+                saveLocalResponsesSafely([]);
+                updateUnseenBadgeAndTitle(0);
+                updateDashboard();
+                showToast(dict.toastReset);
+            }
+        };
+
+        window.exportCSV = function() {
+            const headers = ['Level', 'Q1_Frequency', 'Q2_Method', 'Q3_Barrier', 'Q4_Motivation', 'Q5_Rating'];
+            const rows = responses.map(r => [
+                r.level,
+                r.q1,
+                r.q2,
+                r.q3,
+                r.q4,
+                r.q5
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `student_participation_results_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(I18N[currentLang].toastExported);
+        };
+
+        window.scrollToSection = function(id) {
+            document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastMessage').textContent = msg;
+            box.classList.remove('opacity-0', 'translate-y-4');
+            box.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-4');
+                box.classList.remove('opacity-100', 'translate-y-0');
+            }, 3200);
+        }
+
+        // ==========================================
+        // 7. ALGORITHMIC REACTIVE PARTICLE NETWORK & SCROLL REVEAL
+        // ==========================================
+        function initAlgoCanvas() {
+            const canvas = document.getElementById('algoCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height, particles;
+            const mouse = { x: null, y: null, radius: 130 };
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                const count = Math.min(Math.floor((width * height) / 18000), 75);
+                particles = Array.from({ length: count }, () => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 0.8,
+                    vy: (Math.random() - 0.5) * 0.8,
+                    size: Math.random() * 2.2 + 1
+                }));
+            }
+
+            window.addEventListener('resize', resize);
+            window.addEventListener('mousemove', e => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+            });
+            window.addEventListener('mouseleave', () => {
+                mouse.x = null;
+                mouse.y = null;
+            });
+
+            resize();
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                const speed = algoMetrics.particleSpeedMultiplier;
+                const hue = algoMetrics.primaryHue;
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    p.x += p.vx * speed;
+                    p.y += p.vy * speed;
+
+                    if (p.x < 0 || p.x > width) p.vx *= -1;
+                    if (p.y < 0 || p.y > height) p.vy *= -1;
+
+                    if (mouse.x !== null && mouse.y !== null) {
+                        const dx = mouse.x - p.x;
+                        const dy = mouse.y - p.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < mouse.radius && dist > 0) {
+                            const force = (mouse.radius - dist) / mouse.radius;
+                            p.x -= (dx / dist) * force * 1.5;
+                            p.y -= (dy / dist) * force * 1.5;
+                        }
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `hsla(${hue}, 85%, 65%, 0.55)`;
+                    ctx.fill();
+
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                        if (dist < 135) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.strokeStyle = `hsla(${hue}, 85%, 60%, ${(1 - dist / 135) * 0.22})`;
+                            ctx.lineWidth = 1;
+                            ctx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        }
+
+        function initScrollReveal() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.08 });
+
+            document.querySelectorAll('.reveal-item').forEach(el => observer.observe(el));
+        }
+
+        // ==========================================
+        // 8. INITIALIZATION ON LOAD
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            deviceAlertsEnabled = loadAlertPreferenceSafely();
+            updateAlertButtonUI();
+            lucide.createIcons();
+            renderSurveyQuestions();
+            renderStarRating();
+            initAlgoCanvas();
+            initScrollReveal();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
